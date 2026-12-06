@@ -1,0 +1,708 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Iyer Event Management</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Mukta:wght@400;500;700&family=Noto+Serif+Tamil:wght@500;700&display=swap">
+<style>
+/* Layout concept: temple-panel pages. A maroon header and hero with a gold diamond border,
+   cream content bands, double-line "mandapam" cards, and a calendar-first booking manager. */
+:root{
+  --bg:#FBF3E2; --surface:#FFFBF1; --surface-2:#F4E6C8; --ink:#341B17; --muted:#6F5A49; --line:#E0CBA4;
+  --heading:#561221; --primary:#7B1C2E; --on-primary:#FFF6E3; --maroon-deep:#561221;
+  --gold:#C9962B; --gold-soft:#E6C672; --saffron:#E0701A; --on-saffron:#2A1214; --focus:#C75A00;
+  --hero:#561221; --on-hero:#FBF0D6; --taken-bg:#7B1C2E; --taken-fg:#FFF2D9;
+  --pending-bg:#FBE7B8; --pending-fg:#6B4300; --confirmed-bg:#D6EBD9; --confirmed-fg:#1E5A33;
+  --rejected-bg:#F6D3D3; --rejected-fg:#7E1D1D; --completed-bg:#D5E2F0; --completed-fg:#23466B;
+  --cancelled-bg:#E4E0DA; --cancelled-fg:#4B4540; --warn-bg:#FFE9CC; --warn-fg:#7A3B00; --ok:#1E5A33; --err:#9B1C1C;
+  --font-display:"Cormorant Garamond","Palatino Linotype",Georgia,serif;
+  --font-body:"Mukta","Segoe UI",system-ui,sans-serif;
+  --font-ta:"Noto Serif Tamil","Latha",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1A0F11; --surface:#251518; --surface-2:#321D21; --ink:#F4E6CC; --muted:#C2AB90; --line:#4A2E31;
+  --heading:#EBCB7E; --primary:#E3B04B; --on-primary:#2A1214; --maroon-deep:#3A0F1A;
+  --gold:#D9A93A; --gold-soft:#8A6A2A; --saffron:#EE8433; --on-saffron:#2A1214; --focus:#F0A04B;
+  --hero:#3A0F1A; --on-hero:#FBF0D6; --taken-bg:#8E2A3C; --taken-fg:#FFF2D9;
+  --pending-bg:#4A3510; --pending-fg:#F2D58A; --confirmed-bg:#1F3D2B; --confirmed-fg:#A9DDB8;
+  --rejected-bg:#4A1E22; --rejected-fg:#F2B3B6; --completed-bg:#1F3447; --completed-fg:#AFCBE6;
+  --cancelled-bg:#3A3532; --cancelled-fg:#CFC6BC; --warn-bg:#4A2D10; --warn-fg:#FFD3A1; --ok:#A9DDB8; --err:#F2B3B6;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1A0F11; --surface:#251518; --surface-2:#321D21; --ink:#F4E6CC; --muted:#C2AB90; --line:#4A2E31;
+  --heading:#EBCB7E; --primary:#E3B04B; --on-primary:#2A1214; --maroon-deep:#3A0F1A;
+  --gold:#D9A93A; --gold-soft:#8A6A2A; --saffron:#EE8433; --on-saffron:#2A1214; --focus:#F0A04B;
+  --hero:#3A0F1A; --on-hero:#FBF0D6; --taken-bg:#8E2A3C; --taken-fg:#FFF2D9;
+  --pending-bg:#4A3510; --pending-fg:#F2D58A; --confirmed-bg:#1F3D2B; --confirmed-fg:#A9DDB8;
+  --rejected-bg:#4A1E22; --rejected-fg:#F2B3B6; --completed-bg:#1F3447; --completed-fg:#AFCBE6;
+  --cancelled-bg:#3A3532; --cancelled-fg:#CFC6BC; --warn-bg:#4A2D10; --warn-fg:#FFD3A1; --ok:#A9DDB8; --err:#F2B3B6;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--maroon-deep)}
+h1,h2,h3{font-family:var(--font-display);color:var(--heading);line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.4rem,7vw,4rem);font-weight:700}
+h2{font-size:clamp(1.8rem,4.5vw,2.5rem);font-weight:700}
+h3{font-size:1.45rem;font-weight:700}
+p{margin:0}
+a{color:var(--heading)}
+.muted{color:var(--muted)} .small{font-size:.9rem}
+.wrap{max-width:1120px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sect{padding-block:48px}
+.sect-head{display:flex;flex-direction:column;gap:8px;margin-bottom:28px;max-width:62ch}
+.eyebrow{font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--saffron)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Header */
+.site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--maroon-deep);color:var(--on-hero)}
+.head-in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--on-hero);min-width:0}
+.brand svg{width:38px;height:38px;flex:none}
+.brand b{font-family:var(--font-display);font-size:1.45rem;font-weight:700;letter-spacing:.01em;line-height:1.05}
+.brand small{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-soft)}
+.nav{display:flex;align-items:center;gap:4px}
+.nav a{color:var(--on-hero);text-decoration:none;padding:8px 11px;border-radius:4px;font-weight:500;font-size:.96rem;white-space:nowrap}
+.nav a:hover{background:rgba(255,240,210,.12)}
+.nav a[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--saffron)}
+.nav a.admin{border:1px solid var(--gold);margin-left:6px}
+.menu-btn{display:none;background:transparent;border:1px solid var(--gold);color:var(--on-hero);border-radius:4px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
+.motif{height:12px;background:var(--maroon-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M12 1.5L18 6l-6 4.5L6 6z' fill='%23C9962B'/%3E%3Cpath d='M0 6h4M20 6h4' stroke='%23C9962B' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x center}
+@media (max-width:980px){
+  .menu-btn{display:block}
+  .nav{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;background:var(--maroon-deep);padding:8px max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px));border-top:1px solid rgba(230,198,114,.35)}
+  .site-head.open .nav{display:flex}
+  .nav a{padding:12px 10px}
+  .nav a.admin{margin:6px 0 0;text-align:center}
+}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:4px;border:2px solid transparent;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;line-height:1.2;text-align:center}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-saffron{background:var(--saffron);color:var(--on-saffron)}
+.btn-ghost{background:transparent;border-color:var(--gold-soft);color:inherit}
+.btn-line{background:transparent;border-color:var(--primary);color:var(--heading)}
+.btn-danger{background:transparent;border-color:var(--err);color:var(--err)}
+.btn-sm{padding:8px 14px;font-size:.92rem}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn:hover:not(:disabled){filter:brightness(1.07)}
+
+/* Hero */
+.hero{background:var(--hero);color:var(--on-hero)}
+.hero-in{display:flex;align-items:center;justify-content:space-between;gap:32px;padding-block:56px 60px}
+.hero-copy{display:flex;flex-direction:column;gap:18px;max-width:600px;min-width:0}
+.hero h1{color:var(--on-hero)}
+.hero .eyebrow{color:var(--gold-soft)}
+.lead{font-size:1.15rem;max-width:54ch}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.gopuram{width:min(260px,40%);flex:none;height:auto}
+@media (max-width:700px){.gopuram{display:none}.hero-in{padding-block:40px 44px}}
+
+/* Cards, grids */
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.grid2{display:grid;gap:16px 20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px;min-width:0}
+.cat{display:flex;flex-direction:column;gap:10px;outline:1px solid var(--gold-soft);outline-offset:-6px;padding:26px 24px}
+.cat-ta{font-family:var(--font-ta);font-weight:700;font-size:1.05rem;color:var(--saffron)}
+.cat .card-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px;padding-top:10px}
+.req{margin:4px 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:3px;font-size:.96rem}
+.req li::marker{color:var(--gold)}
+.band{background:var(--surface-2);border-block:1px solid var(--line)}
+.steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.steps li{counter-increment:s;display:flex;flex-direction:column;gap:6px}
+.steps li::before{content:counter(s);font-family:var(--font-display);font-weight:700;font-size:2rem;color:var(--saffron);line-height:1}
+.steps b{font-size:1.05rem}
+.feat{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.feat div{display:flex;flex-direction:column;gap:6px}
+.feat b{font-family:var(--font-display);font-size:1.3rem;color:var(--heading)}
+
+/* Forms */
+label,.lbl{display:block;font-weight:700;font-size:.93rem;margin-bottom:5px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);font:inherit;min-width:0}
+input[type=radio],input[type=checkbox]{width:auto;accent-color:var(--primary)}
+textarea{min-height:96px;resize:vertical}
+input:disabled,select:disabled{opacity:.7;background:var(--surface-2)}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:0;min-width:0}
+legend{font-weight:700;padding-inline:6px;font-size:.93rem}
+.form{display:flex;flex-direction:column;gap:20px;max-width:860px}
+.types{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:640px){.types{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:12px;margin:0;cursor:pointer;font-weight:400}
+.opt:has(input:checked){border-color:var(--primary);background:var(--surface-2)}
+.opt b{display:block}
+.opt small{display:block;color:var(--muted);font-size:.88rem}
+.svc{display:grid;gap:8px 18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.chk{display:flex;gap:9px;align-items:flex-start;font-weight:400;margin:0;font-size:.97rem}
+.chk input{margin-top:5px}
+.msg{font-size:.92rem;min-height:1.2em}
+.msg.ok{color:var(--ok)} .msg.err{color:var(--err);font-weight:700}
+.req-star{color:var(--saffron)}
+
+/* Status */
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.s-pending{background:var(--pending-bg);color:var(--pending-fg)}
+.s-confirmed{background:var(--confirmed-bg);color:var(--confirmed-fg)}
+.s-rejected{background:var(--rejected-bg);color:var(--rejected-fg)}
+.s-completed{background:var(--completed-bg);color:var(--completed-fg)}
+.s-cancelled{background:var(--cancelled-bg);color:var(--cancelled-fg)}
+.pill.t{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
+.d-pending{color:var(--pending-fg)} .d-confirmed{color:var(--confirmed-fg)} .d-rejected{color:var(--rejected-fg)} .d-completed{color:var(--completed-fg)} .d-cancelled{color:var(--cancelled-fg)}
+
+/* Calendar */
+.cal-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.cal-bar h3{font-size:1.7rem}
+.cal-nav{display:flex;gap:8px}
+.cal-h,.cal-b{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-h span{text-align:center;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-bottom:4px}
+.cell{min-height:56px;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:5px 6px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;font:inherit;color:var(--ink);text-align:left;min-width:0;position:relative}
+.cell.empty{border:0;background:transparent}
+button.cell{cursor:pointer}
+button.cell:hover{border-color:var(--gold);background:var(--surface-2)}
+.cell .n{font-weight:700;font-size:.95rem;line-height:1}
+.cell small{font-size:.7rem;line-height:1.1}
+.cell.taken{background:var(--taken-bg);color:var(--taken-fg);border-color:var(--taken-bg)}
+.cell.taken .dot{color:var(--taken-fg)}
+.cell.pend{border:2px solid var(--saffron)}
+.cell.past{opacity:.5}
+.cell.today{box-shadow:0 0 0 2px var(--saffron)}
+.cell.sel{outline:3px solid var(--focus);outline-offset:1px}
+.cell .ov{position:absolute;right:4px;top:4px;width:17px;height:17px;border-radius:50%;background:var(--saffron);color:var(--on-saffron);font-size:.72rem;font-weight:700;display:grid;place-items:center}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.88rem;color:var(--muted);margin-top:14px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:16px;height:16px;border-radius:3px;border:1px solid var(--line);background:var(--surface);display:inline-block}
+.legend i.t{background:var(--taken-bg);border-color:var(--taken-bg)}
+.legend i.p{border:2px solid var(--saffron)}
+@media (max-width:520px){.cell{min-height:46px;padding:4px}.cell small{display:none}}
+
+/* Admin */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;border-bottom:1px solid var(--line);margin-block:18px 24px}
+.tab{background:transparent;border:0;border-bottom:3px solid transparent;font:inherit;font-weight:700;color:var(--muted);padding:10px 14px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--heading);border-bottom-color:var(--saffron)}
+.tab .cnt{background:var(--saffron);color:var(--on-saffron);border-radius:99px;padding:0 7px;font-size:.78rem;margin-left:6px}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));margin-bottom:28px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.tile b{display:block;font-family:var(--font-display);font-size:2.4rem;color:var(--heading);line-height:1;font-variant-numeric:tabular-nums}
+.tile span{font-size:.9rem;color:var(--muted)}
+.two{display:grid;gap:24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:14px}
+.filters{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));margin-bottom:18px}
+.bk{display:flex;flex-direction:column;gap:12px}
+.bk-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.bk-top h4{margin:0;font-size:1.1rem;font-family:var(--font-body)}
+.dl{display:grid;gap:6px 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin:0}
+.dl div{min-width:0}
+.dl dt{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+.dl dd{margin:0;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.datechg{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.datechg input{width:auto}
+.warn{background:var(--warn-bg);color:var(--warn-fg);padding:8px 12px;border-radius:4px;font-size:.92rem}
+.evrow{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.evrow .sub{grid-column:2/3;color:var(--muted);font-size:.86rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--surface-2);border-radius:5px;min-width:90px}
+.bar i{display:block;height:100%;background:var(--saffron);border-radius:5px}
+.empty-note{border:1px dashed var(--gold-soft);border-radius:6px;padding:22px;color:var(--muted);text-align:center}
+.confirm{display:flex;flex-direction:column;gap:14px;max-width:680px}
+.ref{font-family:var(--font-display);font-size:2rem;font-weight:700;color:var(--heading);letter-spacing:.04em;overflow-wrap:anywhere}
+.tick{width:52px;height:52px}
+.failtext{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;min-height:210px}
+footer{margin-top:40px;background:var(--maroon-deep);color:var(--on-hero)}
+.foot-in{padding-block:26px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center;font-size:.92rem}
+footer a{color:var(--gold-soft)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:6px;font-weight:700;z-index:80;max-width:min(92vw,520px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.err{background:var(--err);color:#fff}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#toast{transition:none}}
+</style>
+
+<header class="site-head" id="head">
+  <div class="wrap head-in">
+    <a class="brand" href="#home" aria-label="Iyer Event Management home">
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 3c3.2 4 5 7 5 10a5 5 0 0 1-10 0c0-3 1.800-6 5-10z" fill="#E0701A"/><path d="M11 21h26c0 6.500-5.500 11-13 11S11 27.500 11 21z" fill="#E6C672"/><rect x="21" y="32" width="6" height="6" fill="#E6C672"/><path d="M13 45h22l-3.500-7h-15z" fill="#C9962B"/></svg>
+      <span><b>Iyer Event Management</b><small>Traditional functions &amp; poojas</small></span>
+    </a>
+    <button class="menu-btn" type="button" data-act="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#home" data-r="home">Home</a>
+      <a href="#about" data-r="about">About Us</a>
+      <a href="#services" data-r="services">Our Services</a>
+      <a href="#booking" data-r="booking">Event Booking</a>
+      <a href="#calendar" data-r="calendar">Event Calendar</a>
+      <a href="#contact" data-r="contact">Contact Us</a>
+      <a href="#admin" data-r="admin" class="admin">Admin Login</a>
+    </nav>
+  </div>
+  <div class="motif" aria-hidden="true"></div>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<footer>
+  <div class="motif" aria-hidden="true"></div>
+  <div class="wrap foot-in">
+    <span><b>Iyer Event Management</b> &middot; Kalyanam, Upanayanam, Grihapravesam and every traditional function</span>
+    <span id="foot-year"></span>
+  </div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var pad=function(n){return String(n).padStart(2,'0')};
+var ymd=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+var today=function(){return ymd(new Date())};
+var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var STATUS={pending:'Pending',confirmed:'Confirmed',rejected:'Rejected',completed:'Completed',cancelled:'Cancelled'};
+var TYPES={pre:'Pre-Booking',enquiry:'Direct Enquiry'};
+var DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+
+var DEF=[
+{id:'marriage',name:'Marriage (Kalyanam)',ta:'கல்யாணம்',desc:'Complete wedding arrangements, from Vratham and Kasi Yatra to Mangalyadharanam.',req:['Iyer priest (Vadhyar)','Marriage pooja materials','Homam arrangements','Wedding decorations','Traditional cooking and catering','Marriage hall arrangements','Nadaswaram and music','Garlands and flowers','Oonjal and Kasi Yatra arrangements']},
+{id:'engagement',name:'Engagement (Nichayathartham)',ta:'நிச்சயதார்த்தம்',desc:'The formal betrothal, with Lagna Pathrikai reading and exchange of thamboolam.',req:['Iyer priest (Vadhyar)','Ganapathy pooja materials','Lagna Pathrikai reading arrangements','Thamboolam plates, fruits and flowers','Stage and traditional decorations','Tiffin and lunch catering','Hall or venue arrangements']},
+{id:'housewarming',name:'Housewarming (Grihapravesam)',ta:'கிரகப்பிரவேசம்',desc:'Poojas and homams to bless a new home before the family moves in.',req:['Ganapathy Homam','Vastu Shanthi Pooja','Navagraha Homam','Pooja materials','Kalasam and other ritual items','Priest arrangements','Paal kaachuthal (milk boiling) items','Go-pooja arrangements']},
+{id:'seemantham',name:'Seemantham',ta:'சீமந்தம்',desc:'The blessing ceremony for the mother-to-be, with Valaikappu.',req:['Valaikappu arrangements','Pooja materials','Priest arrangements','Traditional decorations','Catering','Bangles, flowers and thamboolam']},
+{id:'upanayanam',name:'Upanayanam (Poonal)',ta:'உபநயனம்',desc:'The sacred thread ceremony and Brahmopadesam.',req:['Iyer priest (Vadhyar)','Homam materials: samithu, darbha and ghee','Yajnopaveetham, mekhala and danda','Brahmopadesam arrangements','Bhikshai arrangements','Decorations','Catering','Hall arrangements']},
+{id:'ayush-homam',name:'Ayush Homam',ta:'ஆயுஷ் ஹோமம்',desc:'A homam for health and long life, often held on a birthday.',req:['Priest arrangements','Ayush Homam materials','Navagraha pooja items','Ghee, samithu and herbs','Prasadam','Light catering']},
+{id:'sathabhishekam',name:'Sathabhishekam',ta:'சதாபிஷேகம்',desc:'The celebration of the 80th year, with homams and abhishekam.',req:['Vadhyars (multiple priests)','Homam arrangements','Kalasa abhishekam items','Mangalyadharanam arrangements','Decorations','Catering','Hall arrangements','Nadaswaram and music']},
+{id:'birthday',name:'Birthday Functions',ta:'பிறந்தநாள்',desc:'Janma Nakshatra poojas and family birthday celebrations.',req:['Priest arrangements','Janma Nakshatra pooja materials','Decorations','Catering','Return gifts and thamboolam','Music']},
+{id:'other',name:'Other Traditional Poojas',ta:'பூஜைகள்',desc:'Satyanarayana Pooja, Lakshmi Pooja, Sudarshana Homam and more.',req:['Priest arrangements','Pooja materials for the chosen pooja','Homam arrangements, if needed','Prasadam and light catering','Decorations']}
+];
+
+var now=new Date();
+var S={route:'home',cats:DEF.slice(),contact:{},blocked:{},bookings:[],loaded:false,loadErr:false,db:null,uid:null,isAdmin:false,checked:false,
+ tab:'overview',cal:{y:now.getFullYear(),m:now.getMonth()},acal:{y:now.getFullYear(),m:now.getMonth()},selDay:'',fs:'all',ft:'all',q:'',
+ rY:now.getFullYear(),prefill:{},dirty:false,done:null,fail:null,cdone:false,rm:'',saving:false};
+
+/* ---------- helpers ---------- */
+function fmtDate(s){if(!DATE_RE.test(s||''))return 'Date not fixed';var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function fmtShort(s){if(!DATE_RE.test(s||''))return 'No date';var p=s.split('-').map(Number);return p[2]+' '+MONTHS[p[1]-1].slice(0,3)}
+function fmtMonth(k){var p=(k||'').split('-');return p.length===2?MONTHS[+p[1]-1]+' '+p[0]:''}
+function pill(s){return '<span class="pill s-'+esc(s)+'">'+esc(STATUS[s]||s)+'</span>'}
+function catById(id){return S.cats.find(function(c){return c.id===id})}
+function catByName(n){return S.cats.find(function(c){return c.name===n})}
+function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'event'}
+function toast(t,kind){var el=$('#toast');el.textContent=t;el.className='show'+(kind==='err'?' err':'');clearTimeout(toast.t);toast.t=setTimeout(function(){el.className=''},3800)}
+function digits(s){return String(s||'').replace(/\D/g,'')}
+function genRef(){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r='';var u=new Uint8Array(4);(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.floor(Math.random()*256)}}).getRandomValues(u);for(var i=0;i<4;i++)r+=a[u[i]%a.length];return 'IEM-'+ymd(new Date()).slice(2).replace(/-/g,'')+'-'+r}
+function withTimeout(p,ms){return new Promise(function(res,rej){var t=setTimeout(function(){rej({code:'timeout'})},ms);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})})}
+
+/* ---------- views: public ---------- */
+function gopuram(){return '<svg class="gopuram" viewBox="0 0 220 270" aria-hidden="true" focusable="false"><g fill="#E6C672" fill-opacity=".12" stroke="#E6C672" stroke-width="2" stroke-linejoin="round"><rect x="18" y="232" width="184" height="26"/><path d="M95 232v-30a15 15 0 0 1 30 0v30"/><rect x="34" y="204" width="152" height="28"/><rect x="50" y="176" width="120" height="28"/><rect x="64" y="150" width="92" height="26"/><rect x="78" y="126" width="64" height="24"/><rect x="91" y="106" width="38" height="20"/><path d="M100 106V92h20v14"/></g><g fill="#E0701A"><ellipse cx="110" cy="80" rx="7" ry="11"/><ellipse cx="90" cy="92" rx="5" ry="8"/><ellipse cx="130" cy="92" rx="5" ry="8"/></g><path d="M110 69V56" stroke="#E6C672" stroke-width="3"/></svg>'}
+function reqList(c,n){var r=c.req||[];var list=n?r.slice(0,n):r;return '<ul class="req">'+list.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'+(n&&r.length>n?'<p class="small muted">and '+(r.length-n)+' more arrangements</p>':'')}
+function catCard(c,full){return '<article class="card cat"><div class="cat-ta" lang="ta">'+esc(c.ta||'')+'</div><h3>'+esc(c.name)+'</h3><p class="muted">'+esc(c.desc||'')+'</p>'+reqList(c,full?0:3)+'<div class="card-actions"><button class="btn btn-primary btn-sm" type="button" data-act="book" data-cat="'+esc(c.id)+'">Book this</button>'+(full?'':'<a class="btn btn-line btn-sm" href="#services">All arrangements</a>')+'</div></article>'}
+function vHome(){
+ return '<section class="hero"><div class="wrap hero-in"><div class="hero-copy"><p class="eyebrow">Traditional ceremonies, arranged with care</p><h1>Iyer Event Management</h1><p class="lead">From Kalyanam to Sathabhishekam, we bring the Vadhyar, pooja materials, homam, catering and venue together, so your family can focus on the ceremony.</p><div class="cta-row"><a class="btn btn-saffron" href="#booking">Book an event</a><a class="btn btn-ghost" href="#services">See ceremonies</a><a class="btn btn-ghost" href="#calendar">Check dates</a></div></div>'+gopuram()+'</div></section><div class="motif" aria-hidden="true"></div>'+
+ '<section class="wrap sect"><div class="sect-head"><p class="eyebrow">Event categories</p><h2>Ceremonies we arrange</h2><p class="muted">Each ceremony has its own checklist of priests, materials and services. Pick what you need when you book.</p></div><div class="grid">'+S.cats.map(function(c){return catCard(c,false)}).join('')+'</div></section>'+
+ '<section class="band"><div class="wrap sect"><div class="sect-head"><p class="eyebrow">How booking works</p><h2>From request to confirmed date</h2></div><ol class="steps"><li><b>Send your request</b><span class="muted">Choose Pre-Booking with a preferred date, or a Direct Enquiry if the date is still open.</span></li><li><b>The manager reviews it</b><span class="muted">Your date is checked against the event calendar and your requirements are noted.</span></li><li><b>Your date is confirmed</b><span class="muted">Once confirmed, the date is blocked for your event and no other booking can take it.</span></li></ol></div></section>'+
+ '<section class="wrap sect"><div class="feat"><div><b>One point of contact</b><span class="muted">Priest, catering, decoration and music are arranged together instead of from five different places.</span></div><div><b>A checklist for every ceremony</b><span class="muted">Requirements are listed per function, so nothing from the Vadhyar\'s samagri list is forgotten.</span></div><div><b>No double booking</b><span class="muted">Each confirmed date is held for one event. The public calendar shows which dates are free.</span></div></div></section>';
+}
+function vAbout(){
+ return '<section class="wrap sect"><div class="sect-head"><p class="eyebrow">About us</p><h2>Planning that respects the sampradaya</h2></div><div class="two"><div class="stack"><p>Iyer Event Management organises traditional Iyer Hindu functions and ceremonies for families. We handle the practical side of a function, from finding a Vadhyar to arranging the hall, so that the rituals can be done properly and without last-minute pressure.</p><p>Every ceremony has its own set of requirements. A Grihapravesam needs Ganapathy Homam, Vastu Shanthi and Navagraha Homam. A Seemantham needs Valaikappu arrangements. A Kalyanam needs everything from the Vadhyar to nadaswaram. We keep these lists ready and let you choose what your family needs.</p></div><div class="card cat"><h3>What we take care of</h3><ul class="req"><li>Vadhyar and priest arrangements</li><li>Pooja materials and ritual items</li><li>Homam and Kalasam arrangements</li><li>Traditional cooking and catering</li><li>Halls, decorations and stage</li><li>Nadaswaram and music</li></ul></div></div></section>';
+}
+function vServices(){
+ return '<section class="wrap sect"><div class="sect-head"><p class="eyebrow">Our services</p><h2>Arrangements for every function</h2><p class="muted">These are the services we arrange for each ceremony. When you book, you can select the ones you need.</p></div><div class="grid">'+S.cats.map(function(c){return catCard(c,true)}).join('')+'</div><p class="muted" style="margin-top:24px">Planning something that is not listed? Send a <a href="#booking">Direct Enquiry</a> and describe it in the additional requirements.</p></section>';
+}
+function yearOpts(sel){var y=new Date().getFullYear(),o='';for(var i=0;i<4;i++)o+='<option value="'+(y+i)+'"'+((y+i)===sel?' selected':'')+'>'+(y+i)+'</option>';return o}
+function vBooking(){
+ if(S.done)return confirmPanel(S.done);
+ if(S.fail)return failPanel(S.fail);
+ var p=S.prefill||{};var cat=catById(p.cat)||S.cats[0];
+ var d=new Date(),sm=d.getMonth(),sy=d.getFullYear();
+ if(DATE_RE.test(p.date||'')){sy=+p.date.slice(0,4);sm=+p.date.slice(5,7)-1}
+ if(!S.cats.length)return '<section class="wrap sect"><div class="empty-note">Bookings are not open yet. Please check back soon.</div></section>';
+ return '<section class="wrap sect"><div class="sect-head"><p class="eyebrow">Event booking</p><h2>Tell us about your function</h2><p class="muted">Choose Pre-Booking if you have a date in mind, or a Direct Enquiry if you are still deciding. Fields marked <span class="req-star">*</span> are required.</p></div>'+
+ '<form id="bookform" class="form card" novalidate>'+
+ '<fieldset><legend>Booking type</legend><div class="types"><label class="opt"><input type="radio" name="btype" value="pre"'+(p.type==='enquiry'?'':' checked')+'><span><b>Pre-Booking</b><small>I have a preferred date. The manager will check it and confirm.</small></span></label><label class="opt"><input type="radio" name="btype" value="enquiry"'+(p.type==='enquiry'?' checked':'')+'><span><b>Direct Enquiry</b><small>I have not fixed a date. Send the details and the manager will get back to me.</small></span></label></div></fieldset>'+
+ '<div class="grid2"><div><label for="f-name">Customer name <span class="req-star">*</span></label><input id="f-name" autocomplete="name" required></div>'+
+ '<div><label for="f-phone">Phone number <span class="req-star">*</span></label><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" required></div>'+
+ '<div><label for="f-email">Email address <span class="req-star">*</span></label><input id="f-email" type="email" autocomplete="email" required></div>'+
+ '<div><label for="f-type">Event type <span class="req-star">*</span></label><select id="f-type">'+S.cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===cat.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></div>'+
+ '<div><label for="f-date" id="lbl-date">Preferred event date <span class="req-star">*</span></label><input id="f-date" type="date" min="'+today()+'" value="'+esc(DATE_RE.test(p.date||'')?p.date:'')+'"><p class="msg" id="date-msg" aria-live="polite"></p></div>'+
+ '<div><span class="lbl">Event month <span class="req-star">*</span></span><div class="grid2" style="gap:8px"><div><label class="sr-only" for="f-month">Month</label><select id="f-month">'+MONTHS.map(function(m,i){return '<option value="'+(i+1)+'"'+(i===sm?' selected':'')+'>'+m+'</option>'}).join('')+'</select></div><div><label class="sr-only" for="f-year">Year</label><select id="f-year">'+yearOpts(sy)+'</select></div></div></div>'+
+ '<div><label for="f-loc">Event location <span class="req-star">*</span></label><input id="f-loc" autocomplete="off" placeholder="Venue or town" required></div>'+
+ '<div><label for="f-guests">Number of guests <span class="req-star">*</span></label><input id="f-guests" type="number" min="1" max="5000" inputmode="numeric" required></div></div>'+
+ '<fieldset><legend>Required services</legend><p class="small muted" id="svc-hint" style="margin-bottom:10px">Select the arrangements you need for this event.</p><div class="svc" id="svc"></div><button type="button" class="btn btn-line btn-sm" data-act="selall" style="margin-top:12px">Select all</button></fieldset>'+
+ '<div><label for="f-notes">Additional requirements</label><textarea id="f-notes" placeholder="Muhurtham time, special rituals, dietary needs, anything else we should know"></textarea></div>'+
+ '<p class="msg err" id="form-err" role="alert"></p><div><button class="btn btn-primary" id="f-submit" type="submit">Submit booking request</button></div></form></section>';
+}
+function summaryText(r){
+ var L=['Iyer Event Management: booking request'];if(r.ref)L.push('Reference: '+r.ref);
+ L.push('Booking type: '+(TYPES[r.type]||r.type),'Name: '+r.name,'Phone: '+r.phone,'Email: '+r.email,'Event: '+r.eventType);
+ L.push('Date: '+(r.date?fmtDate(r.date):'Not fixed'),'Month: '+fmtMonth(r.month));
+ if(r.location)L.push('Location: '+r.location);if(r.guests)L.push('Guests: '+r.guests);
+ if(r.services&&r.services.length)L.push('Services: '+r.services.join(', '));
+ if(r.notes)L.push('Notes: '+r.notes);return L.join('\n');
+}
+function confirmPanel(r){
+ return '<section class="wrap sect"><div class="card confirm"><svg class="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="#C9962B" stroke-width="3"/><path d="M15 27l8 8 15-17" fill="none" stroke="#E0701A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Request received</h2><p>Thank you, '+esc(r.name)+'. Your '+(r.type==='pre'?'booking':'enquiry')+' for <b>'+esc(r.eventType)+'</b> has been sent to the event manager.</p><div><div class="small muted">Booking reference</div><div class="ref">'+esc(r.ref)+'</div></div><div>'+pill('pending')+'</div><dl class="dl"><div><dt>Booking type</dt><dd>'+esc(TYPES[r.type])+'</dd></div><div><dt>Event date</dt><dd>'+esc(fmtDate(r.date))+'</dd></div><div><dt>Event month</dt><dd>'+esc(fmtMonth(r.month))+'</dd></div><div><dt>Location</dt><dd>'+esc(r.location)+'</dd></div><div><dt>Guests</dt><dd>'+esc(r.guests)+'</dd></div><div><dt>Phone</dt><dd>'+esc(r.phone)+'</dd></div></dl>'+(r.services&&r.services.length?'<div><div class="small muted">Services requested</div><ul class="req">'+r.services.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+'<p class="muted">'+(r.type==='pre'?'Your preferred date is not reserved until the manager confirms it. The status will change from Pending to Confirmed or Rejected.':'The manager will contact you on the phone number you gave to discuss dates.')+' Please keep your reference number.</p><div class="cta-row"><a class="btn btn-primary" href="#home">Back to home</a><button class="btn btn-line" type="button" data-act="again">Make another booking</button></div></div></section>';
+}
+function failPanel(r){
+ var text=summaryText(r),wa=digits(S.contact&&S.contact.whatsapp);
+ return '<section class="wrap sect"><div class="card confirm"><h2>We could not send this online</h2><p>Your details have not reached the event manager yet. You can try again, or send them directly using the text below.</p><label for="failtext">Your request</label><textarea id="failtext" class="failtext" readonly>'+esc(text)+'</textarea><div class="cta-row"><button class="btn btn-primary" type="button" data-act="retry">Try again</button><button class="btn btn-line" type="button" data-act="copy">Copy details</button>'+(wa?'<a class="btn btn-saffron" target="_blank" rel="noopener" href="https://wa.me/'+esc(wa)+'?text='+encodeURIComponent(text)+'">Send on WhatsApp</a>':'')+'</div>'+(S.contact&&S.contact.phone?'<p>Manager phone: <b>'+esc(S.contact.phone)+'</b></p>':'')+'</div></section>';
+}
+function calGrid(y,m,cell){
+ var first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),h='<div class="cal"><div class="cal-h">'+DAYS.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="cal-b">';
+ for(var i=0;i<first;i++)h+='<div class="cell empty"></div>';
+ for(var d=1;d<=n;d++)h+=cell(y+'-'+pad(m+1)+'-'+pad(d),d);
+ return h+'</div></div>';
+}
+function calBar(c,scope){return '<div class="cal-bar"><h3>'+MONTHS[c.m]+' '+c.y+'</h3><div class="cal-nav"><button class="btn btn-line btn-sm" type="button" data-act="calprev" data-scope="'+scope+'">Previous</button><button class="btn btn-line btn-sm" type="button" data-act="caltoday" data-scope="'+scope+'">Today</button><button class="btn btn-line btn-sm" type="button" data-act="calnext" data-scope="'+scope+'">Next</button></div></div>'}
+function vCalendar(){
+ var t=today(),c=S.cal;
+ var grid=calGrid(c.y,c.m,function(k,d){
+  var past=k<t,taken=S.blocked[k],cls=k===t?' today':'';
+  if(taken)return '<div class="cell taken'+cls+'" aria-label="'+d+' '+MONTHS[c.m]+': booked"><span class="n">'+d+'</span><small>Booked</small></div>';
+  if(past)return '<div class="cell past'+cls+'" aria-label="'+d+' '+MONTHS[c.m]+': past date"><span class="n">'+d+'</span></div>';
+  return '<button type="button" class="cell'+cls+'" data-act="pickdate" data-date="'+k+'" aria-label="'+d+' '+MONTHS[c.m]+': available, book this date"><span class="n">'+d+'</span><small>Free</small></button>';
+ });
+ return '<section class="wrap sect"><div class="sect-head"><p class="eyebrow">Event calendar</p><h2>Check available dates</h2><p class="muted">Dates in maroon are already confirmed for another event. Tap a free date to start a Pre-Booking for it.</p></div>'+(S.db?'':'<p class="warn" style="margin-bottom:14px">Live availability could not be loaded right now. Booked dates may be missing.</p>')+calBar(c,'pub')+grid+'<div class="legend"><span><i></i>Available</span><span><i class="t"></i>Booked</span><span><i style="opacity:.5"></i>Past date</span></div></section>';
+}
+function vContact(){
+ var c=S.contact||{},rows='';
+ [['Phone',c.phone],['Email',c.email],['Address',c.address],['Hours',c.hours]].forEach(function(r){if(r[1])rows+='<div><dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd></div>'});
+ var info=rows?'<dl class="dl" style="grid-template-columns:minmax(0,1fr)">'+rows+'</dl>':'<p class="muted">Send us a message using the form and the event manager will call you back.</p>';
+ var form=S.cdone?'<div class="card confirm"><h3>Message sent</h3><p>Thank you. The event manager will contact you on the number you gave.</p><button class="btn btn-line btn-sm" type="button" data-act="cagain">Send another message</button></div>':
+ '<form id="contactform" class="card form" novalidate><div><label for="c-name">Your name <span class="req-star">*</span></label><input id="c-name" autocomplete="name" required></div><div><label for="c-phone">Phone number <span class="req-star">*</span></label><input id="c-phone" type="tel" inputmode="tel" autocomplete="tel" required></div><div><label for="c-email">Email address</label><input id="c-email" type="email" autocomplete="email"></div><div><label for="c-msg">Message <span class="req-star">*</span></label><textarea id="c-msg" required></textarea></div><p class="msg err" id="c-err" role="alert"></p><div><button class="btn btn-primary" id="c-submit" type="submit">Send message</button></div></form>';
+ return '<section class="wrap sect"><div class="sect-head"><p class="eyebrow">Contact us</p><h2>Talk to the event manager</h2></div><div class="two"><div class="card cat"><h3>Get in touch</h3>'+info+'<p class="small muted">For a specific function and date, use <a href="#booking">Event Booking</a>.</p></div>'+form+'</div></section>';
+}
+
+/* ---------- views: admin ---------- */
+function vAdmin(){
+ if(!S.checked)return '<section class="wrap sect"><div class="empty-note">Checking access…</div></section>';
+ if(!S.isAdmin)return '<section class="wrap sect"><div class="card confirm"><p class="eyebrow">Admin login</p><h2>For the event manager</h2><p>The dashboard opens for the event manager\'s Claude account, the one that owns this site. Sign in to claude.ai with that account and reopen this page.</p><p class="muted">Customers do not need to sign in. Use <a href="#booking">Event Booking</a> to send a request.</p></div></section>';
+ var pend=S.bookings.filter(function(b){return b.status==='pending'}).length;
+ var tabs=[['overview','Overview'],['bookings','Bookings'],['calendar','Calendar'],['categories','Categories'],['reports','Reports'],['settings','Settings']];
+ var h='<section class="wrap sect"><div class="sect-head"><p class="eyebrow">Admin dashboard</p><h2>Manage bookings and dates</h2></div><div class="tabs" role="tablist">'+tabs.map(function(t){return '<button class="tab" role="tab" type="button" data-act="tab" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[1]+(t[0]==='bookings'&&pend?'<span class="cnt">'+pend+'</span>':'')+'</button>'}).join('')+'</div>';
+ if(!S.loaded&&S.tab!=='categories'&&S.tab!=='settings')h+=S.loadErr?'<p class="warn">The booking store is taking a long time to answer. Bookings will appear here once it does.</p>':'<div class="empty-note">Loading bookings…</div>';
+ else h+=({overview:aOverview,bookings:aBookings,calendar:aCalendar,categories:aCategories,reports:aReports,settings:aSettings}[S.tab]||aOverview)();
+ return h+'</section>';
+}
+function cnt(s){return S.bookings.filter(function(b){return b.status===s}).length}
+function aOverview(){
+ var t=today(),B=S.bookings;
+ var up=B.filter(function(b){return b.status==='confirmed'&&b.date>=t}).sort(function(a,b){return a.date.localeCompare(b.date)}).slice(0,6);
+ var pend=B.filter(function(b){return b.status==='pending'}).sort(function(a,b){return (b.createdAt||'').localeCompare(a.createdAt||'')}).slice(0,6);
+ var enq=B.filter(function(b){return b.status==='pending'&&b.type==='enquiry'}).length;
+ var tiles='<div class="tiles"><div class="tile"><b>'+cnt('pending')+'</b><span>Pending requests</span></div><div class="tile"><b>'+cnt('confirmed')+'</b><span>Confirmed bookings</span></div><div class="tile"><b>'+enq+'</b><span>Open direct enquiries</span></div><div class="tile"><b>'+cnt('completed')+'</b><span>Completed events</span></div></div>';
+ function row(b){return '<div class="evrow"><span>'+esc(fmtShort(b.date))+'</span><b>'+esc(b.name)+'</b>'+pill(b.status)+'<span class="sub">'+esc(b.eventType)+(b.location?' &middot; '+esc(b.location):'')+'</span></div>'}
+ return tiles+'<div class="two"><div><h3 style="margin-bottom:8px">Waiting for a decision</h3>'+(pend.length?pend.map(row).join('')+'<p style="margin-top:12px"><button class="btn btn-line btn-sm" type="button" data-act="tab" data-tab="bookings" data-fs="pending">Review pending</button></p>':'<div class="empty-note">No pending requests.</div>')+'</div><div><h3 style="margin-bottom:8px">Upcoming events</h3>'+(up.length?up.map(row).join(''):'<div class="empty-note">No confirmed upcoming events yet.</div>')+'</div></div>';
+}
+function bCard(b){
+ var others=S.bookings.filter(function(x){return x.id!==b.id&&b.date&&x.date===b.date&&(x.status==='pending'||x.status==='confirmed')});
+ var active=b.status==='pending'||b.status==='confirmed';
+ var warn=active&&others.length?'<p class="warn">Overlap: '+others.length+' other active booking'+(others.length>1?'s':'')+' on this date'+(others.some(function(x){return x.status==='confirmed'})?', and one is already confirmed':'')+'.</p>':'';
+ var a='';
+ if(b.status==='pending')a='<button class="btn btn-primary btn-sm" type="button" data-act="confirm" data-id="'+esc(b.id)+'">Confirm</button><button class="btn btn-danger btn-sm" type="button" data-act="reject" data-id="'+esc(b.id)+'">Reject</button>';
+ else if(b.status==='confirmed')a='<button class="btn btn-primary btn-sm" type="button" data-act="complete" data-id="'+esc(b.id)+'">Mark completed</button><button class="btn btn-danger btn-sm" type="button" data-act="cancel" data-id="'+esc(b.id)+'">Cancel booking</button>';
+ else a='<button class="btn btn-line btn-sm" type="button" data-act="reopen" data-id="'+esc(b.id)+'">Reopen as pending</button>';
+ var dc=(b.status==='pending'||b.status==='confirmed')?'<div class="datechg"><div><label for="nd-'+esc(b.id)+'">'+(b.date?'Change date':'Set date')+'</label><input type="date" id="nd-'+esc(b.id)+'" value="'+esc(b.date||'')+'" min="'+today()+'"></div><button class="btn btn-line btn-sm" type="button" data-act="setdate" data-id="'+esc(b.id)+'">Update date</button></div>':'';
+ return '<article class="card bk"><div class="bk-top"><h4>'+esc(b.name)+'</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill t">'+esc(TYPES[b.type]||b.type)+'</span>'+pill(b.status)+'</div></div>'+warn+
+ '<dl class="dl"><div><dt>Event</dt><dd>'+esc(b.eventType)+'</dd></div><div><dt>Date</dt><dd>'+esc(fmtDate(b.date))+'</dd></div><div><dt>Month</dt><dd>'+esc(fmtMonth(b.month))+'</dd></div>'+(b.location?'<div><dt>Location</dt><dd>'+esc(b.location)+'</dd></div>':'')+(b.guests?'<div><dt>Guests</dt><dd>'+esc(b.guests)+'</dd></div>':'')+'<div><dt>Phone</dt><dd><a href="tel:'+esc(digits(b.phone))+'">'+esc(b.phone)+'</a></dd></div>'+(b.email?'<div><dt>Email</dt><dd>'+esc(b.email)+'</dd></div>':'')+'<div><dt>Reference</dt><dd>'+esc(b.ref)+'</dd></div></dl>'+
+ (b.services&&b.services.length?'<div><div class="small muted">Services requested</div><p>'+b.services.map(esc).join(' &middot; ')+'</p></div>':'')+(b.notes?'<div><div class="small muted">Additional requirements</div><p>'+esc(b.notes)+'</p></div>':'')+
+ '<div class="acts">'+a+'</div>'+dc+'</article>';
+}
+function filtered(){
+ var q=S.q.trim().toLowerCase();
+ return S.bookings.filter(function(b){return (S.fs==='all'||b.status===S.fs)&&(S.ft==='all'||b.type===S.ft)&&(!q||[b.name,b.phone,b.email,b.ref,b.eventType,b.location].join(' ').toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return (b.createdAt||'').localeCompare(a.createdAt||'')});
+}
+function listHtml(){var l=filtered();return l.length?'<div class="stack">'+l.map(bCard).join('')+'</div>':'<div class="empty-note">'+(S.bookings.length?'No bookings match these filters.':'No registrations yet. New requests from customers will appear here.')+'</div>'}
+function aBookings(){
+ var so='<option value="all">All statuses</option>'+Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(S.fs===k?' selected':'')+'>'+STATUS[k]+'</option>'}).join('');
+ return '<div class="filters"><div><label for="q">Search</label><input id="q" type="search" value="'+esc(S.q)+'" placeholder="Name, phone, reference"></div><div><label for="fs">Status</label><select id="fs">'+so+'</select></div><div><label for="ft">Booking type</label><select id="ft"><option value="all">All types</option><option value="pre"'+(S.ft==='pre'?' selected':'')+'>Pre-Booking</option><option value="enquiry"'+(S.ft==='enquiry'?' selected':'')+'>Direct Enquiry</option></select></div></div><div id="blist">'+listHtml()+'</div>';
+}
+function aCalendar(){
+ var t=today(),c=S.acal,key=c.y+'-'+pad(c.m+1),by={};
+ S.bookings.forEach(function(b){if(b.date){(by[b.date]=by[b.date]||[]).push(b)}});
+ var grid=calGrid(c.y,c.m,function(k,d){
+  var list=(by[k]||[]).filter(function(b){return b.status!=='rejected'&&b.status!=='cancelled'});
+  var act=list.filter(function(b){return b.status==='pending'||b.status==='confirmed'});
+  var taken=!!S.blocked[k]||list.some(function(b){return b.status==='confirmed'||b.status==='completed'});
+  var cls=(taken?' taken':act.length?' pend':k<t?' past':'')+(k===t?' today':'')+(S.selDay===k?' sel':'');
+  return '<button type="button" class="cell'+cls+'" data-act="seld" data-date="'+k+'" aria-label="'+d+' '+MONTHS[c.m]+': '+(taken?'unavailable':'available')+', '+list.length+' bookings"><span class="n">'+d+'</span>'+(act.length>1?'<span class="ov" title="Overlapping bookings">!</span>':'')+'<span class="dots">'+list.slice(0,4).map(function(b){return '<i class="dot d-'+b.status+'"></i>'}).join('')+'</span></button>';
+ });
+ var month=S.bookings.filter(function(b){return b.month===key}).sort(function(a,b){return (a.date||'9').localeCompare(b.date||'9')});
+ function row(b){return '<div class="evrow"><span>'+esc(fmtShort(b.date))+'</span><b>'+esc(b.name)+'</b>'+pill(b.status)+'<span class="sub">'+esc(b.eventType)+' &middot; '+esc(TYPES[b.type])+'</span></div>'}
+ return calBar(c,'adm')+grid+'<div class="legend"><span><i></i>Available</span><span><i class="t"></i>Confirmed (unavailable)</span><span><i class="p"></i>Pending request</span><span><span class="ov" style="position:static;display:inline-grid;width:17px;height:17px;border-radius:50%;background:var(--saffron);color:var(--on-saffron);font-size:.72rem;font-weight:700;place-items:center">!</span>Overlapping bookings</span></div>'+
+ '<div class="two" style="margin-top:28px"><div><h3 style="margin-bottom:8px">Selected date</h3>'+dayPanel()+'</div><div><h3 style="margin-bottom:8px">Events in '+MONTHS[c.m]+'</h3>'+(month.length?month.map(row).join(''):'<div class="empty-note">No bookings or enquiries for this month.</div>')+'</div></div>';
+}
+function dayPanel(){
+ var k=S.selDay;if(!k)return '<p class="muted">Select a date on the calendar to see its bookings and availability.</p>';
+ var list=S.bookings.filter(function(b){return b.date===k});
+ var act=list.filter(function(b){return b.status==='pending'||b.status==='confirmed'});
+ var taken=!!S.blocked[k];
+ var st=taken?'<span class="pill s-confirmed">Unavailable: a confirmed event holds this date</span>':(k<today()?'<span class="pill s-cancelled">Past date</span>':'<span class="pill s-pending">Available</span>');
+ return '<p style="margin-bottom:10px"><b>'+esc(fmtDate(k))+'</b></p><p style="margin-bottom:12px">'+st+'</p>'+(act.length>1?'<p class="warn" style="margin-bottom:12px">'+act.length+' active bookings overlap on this date. Confirm one and reject or move the others.</p>':'')+(list.length?'<div class="stack">'+list.map(bCard).join('')+'</div>':'<div class="empty-note">No bookings on this date.</div>');
+}
+function aCategories(){
+ var h='<p class="muted" style="margin-bottom:18px">Edit the ceremonies and the services customers can choose. Put one service on each line.</p><div class="stack">';
+ S.cats.forEach(function(c){
+  h+='<form class="card form" data-form="cat" data-id="'+esc(c.id)+'" style="max-width:none"><div class="grid2"><div><label for="cn-'+esc(c.id)+'">Category name</label><input id="cn-'+esc(c.id)+'" name="name" value="'+esc(c.name)+'" required></div><div><label for="ct-'+esc(c.id)+'">Tamil name (optional)</label><input id="ct-'+esc(c.id)+'" name="ta" lang="ta" value="'+esc(c.ta||'')+'"></div></div><div><label for="cd-'+esc(c.id)+'">Short description</label><input id="cd-'+esc(c.id)+'" name="desc" value="'+esc(c.desc||'')+'"></div><div><label for="cr-'+esc(c.id)+'">Required arrangements and services</label><textarea id="cr-'+esc(c.id)+'" name="req" style="min-height:150px">'+esc((c.req||[]).join('\n'))+'</textarea></div><div class="acts"><button class="btn btn-primary btn-sm" type="submit">Save changes</button>'+(S.rm===c.id?'<span>Remove this category?</span><button class="btn btn-danger btn-sm" type="button" data-act="rmyes" data-id="'+esc(c.id)+'">Yes, remove</button><button class="btn btn-line btn-sm" type="button" data-act="rmno">Keep</button>':'<button class="btn btn-danger btn-sm" type="button" data-act="rmcat" data-id="'+esc(c.id)+'">Remove category</button>')+'</div></form>';
+ });
+ return h+'</div><h3 style="margin:32px 0 12px">Add a category</h3><form class="card form" data-form="cat" data-id="new" style="max-width:none"><div class="grid2"><div><label for="nc-name">Category name</label><input id="nc-name" name="name" required></div><div><label for="nc-ta">Tamil name (optional)</label><input id="nc-ta" name="ta" lang="ta"></div></div><div><label for="nc-desc">Short description</label><input id="nc-desc" name="desc"></div><div><label for="nc-req">Required arrangements and services</label><textarea id="nc-req" name="req" placeholder="One service per line"></textarea></div><div><button class="btn btn-primary btn-sm" type="submit">Add category</button></div></form>';
+}
+function aReports(){
+ var B=S.bookings,y=S.rY,ys={};ys[new Date().getFullYear()]=1;ys[y]=1;B.forEach(function(b){if(b.month)ys[b.month.slice(0,4)]=1});
+ var yo=Object.keys(ys).sort().map(function(k){return '<option value="'+k+'"'+(+k===y?' selected':'')+'>'+k+'</option>'}).join('');
+ var rows=[],max=1;
+ for(var m=1;m<=12;m++){var k=y+'-'+pad(m),L=B.filter(function(b){return b.month===k});
+  var r={m:MONTHS[m-1],n:L.length,c:L.filter(function(b){return b.status==='confirmed'}).length,d:L.filter(function(b){return b.status==='completed'}).length,p:L.filter(function(b){return b.status==='pending'}).length,x:L.filter(function(b){return b.status==='cancelled'||b.status==='rejected'}).length,g:L.filter(function(b){return b.status==='confirmed'||b.status==='completed'}).reduce(function(s,b){return s+(+b.guests||0)},0)};
+  if(r.n>max)max=r.n;rows.push(r)}
+ var tot=rows.reduce(function(s,r){return s+r.n},0);
+ var by={};B.filter(function(b){return b.month&&b.month.slice(0,4)==String(y)&&(b.status==='confirmed'||b.status==='completed')}).forEach(function(b){by[b.eventType]=(by[b.eventType]||0)+1});
+ var bl=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+ return '<div style="max-width:200px;margin-bottom:18px"><label for="ry">Year</label><select id="ry">'+yo+'</select></div><h3 style="margin-bottom:8px">Monthly event report, '+y+'</h3><div class="card scroll"><table><thead><tr><th>Month</th><th class="num">Requests</th><th></th><th class="num">Confirmed</th><th class="num">Completed</th><th class="num">Pending</th><th class="num">Cancelled / rejected</th><th class="num">Guests (confirmed + completed)</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+r.m+'</td><td class="num">'+r.n+'</td><td><div class="bar"><i style="width:'+Math.round(r.n/max*100)+'%"></i></div></td><td class="num">'+r.c+'</td><td class="num">'+r.d+'</td><td class="num">'+r.p+'</td><td class="num">'+r.x+'</td><td class="num">'+r.g+'</td></tr>'}).join('')+'</tbody><tfoot><tr><th>Total</th><th class="num">'+tot+'</th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot></table></div><h3 style="margin:28px 0 8px">Confirmed and completed events by ceremony, '+y+'</h3>'+(bl.length?'<div class="card scroll"><table><tbody>'+bl.map(function(k){return '<tr><td>'+esc(k)+'</td><td class="num">'+by[k]+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty-note">No confirmed or completed events in '+y+' yet.</div>');
+}
+function aSettings(){
+ var c=S.contact||{};
+ return '<p class="muted" style="margin-bottom:18px">These details appear on the Contact Us page. The WhatsApp number is used when a customer cannot submit a request online.</p><form class="card form" data-form="contact" style="max-width:640px"><div class="grid2"><div><label for="s-phone">Phone number</label><input id="s-phone" name="phone" type="tel" value="'+esc(c.phone||'')+'"></div><div><label for="s-wa">WhatsApp number with country code</label><input id="s-wa" name="whatsapp" inputmode="numeric" value="'+esc(c.whatsapp||'')+'" placeholder="e.g. 91XXXXXXXXXX"></div></div><div><label for="s-email">Email address</label><input id="s-email" name="email" type="email" value="'+esc(c.email||'')+'"></div><div><label for="s-addr">Address</label><textarea id="s-addr" name="address" style="min-height:70px">'+esc(c.address||'')+'</textarea></div><div><label for="s-hrs">Hours</label><input id="s-hrs" name="hours" value="'+esc(c.hours||'')+'"></div><div><button class="btn btn-primary btn-sm" type="submit">Save contact details</button></div></form>';
+}
+
+/* ---------- render / routing ---------- */
+var VIEWS={home:vHome,about:vAbout,services:vServices,booking:vBooking,calendar:vCalendar,contact:vContact,admin:vAdmin};
+function render(){
+ var v=$('#view');v.innerHTML=(VIEWS[S.route]||vHome)();
+ $$('#nav a').forEach(function(a){if(a.getAttribute('data-r')===S.route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(S.route==='booking'&&$('#bookform')){fillServices();syncType();var d=$('#f-date');if(d&&d.value)onDate()}
+}
+function refresh(){
+ if(S.route==='booking'||S.route==='contact'){if(!S.dirty)render();return}
+ if(S.route==='admin'&&(S.tab==='categories'||S.tab==='settings'||S.tab==='bookings'&&document.activeElement&&/^(q|fs|ft|nd-)/.test(document.activeElement.id||'')))return;
+ render();
+}
+function route(){
+ var h=(location.hash||'#home').slice(1),ok=Object.keys(VIEWS);
+ var changed=S.route!==(ok.indexOf(h)>-1?h:'home');
+ S.route=ok.indexOf(h)>-1?h:'home';
+ if(S.route!=='booking'&&S.route!=='contact'){S.prefill={};S.dirty=false}
+ $('#head').classList.remove('open');$('[data-act=menu]').setAttribute('aria-expanded','false');
+ render();if(changed||true)window.scrollTo(0,0);
+}
+
+/* ---------- booking form logic ---------- */
+function fillServices(){
+ var sel=$('#f-type'),box=$('#svc');if(!sel||!box)return;
+ var c=catById(sel.value)||S.cats[0];
+ box.innerHTML=((c&&c.req)||[]).map(function(r){return '<label class="chk"><input type="checkbox" name="svc" value="'+esc(r)+'"><span>'+esc(r)+'</span></label>'}).join('');
+}
+function bType(){var r=$('input[name=btype]:checked');return r?r.value:'pre'}
+function syncType(){
+ var pre=bType()==='pre',lbl=$('#lbl-date');if(!lbl)return;
+ lbl.innerHTML=pre?'Preferred event date <span class="req-star">*</span>':'Preferred event date (optional)';
+ var dv=$('#f-date').value&&DATE_RE.test($('#f-date').value);
+ $('#f-month').disabled=pre;$('#f-year').disabled=pre;
+ if(pre&&dv)onDate();
+}
+function onDate(){
+ var d=$('#f-date'),m=$('#date-msg');if(!d||!m)return;var v=d.value;
+ m.className='msg';m.textContent='';
+ if(!DATE_RE.test(v))return;
+ $('#f-month').value=String(+v.slice(5,7));
+ var y=$('#f-year');if(!$$('option',y).some(function(o){return o.value===v.slice(0,4)})){var o=document.createElement('option');o.value=o.textContent=v.slice(0,4);y.appendChild(o)}y.value=v.slice(0,4);
+ if(v<today()){m.className='msg err';m.textContent='That date has already passed. Please choose a future date.';return}
+ if(S.blocked[v]){m.className='msg err';m.textContent='This date is already confirmed for another event. Pick another date, or send a Direct Enquiry.';return}
+ if(S.db){m.className='msg ok';m.textContent='This date is currently available.'}
+}
+function fail(id,msg){var e=$('#'+id);e.textContent=msg}
+async function sendRecord(rec){
+ if(!S.db||!S.uid)throw {code:'nowrite'};
+ rec.ref=rec.ref||genRef();rec.status='pending';rec.createdAt=new Date().toISOString();
+ var dref=S.db.doc('bookings/'+S.uid);
+ var snap=await dref.get();var items=(snap.exists&&snap.data()&&snap.data().items)||[];
+ if(!items.some(function(x){return x.ref===rec.ref}))items=items.concat([rec]);
+ await dref.set({items:items});
+ return rec;
+}
+async function submitBooking(){
+ if(S.saving)return;
+ var f=$('#bookform'),type=bType(),v=function(id){return f.querySelector('#'+id).value.trim()};
+ var cat=catById(v('f-type'));
+ var rec={type:type,name:v('f-name'),phone:v('f-phone'),email:v('f-email'),eventType:cat?cat.name:'',date:f.querySelector('#f-date').value,location:v('f-loc'),guests:parseInt(v('f-guests'),10)||0,services:$$('input[name=svc]:checked',f).map(function(i){return i.value}),notes:v('f-notes')};
+ var e=null;
+ if(rec.name.length<2)e=['f-name','Please enter your name.'];
+ else if(digits(rec.phone).length<10||digits(rec.phone).length>13)e=['f-phone','Please enter a valid phone number with at least 10 digits.'];
+ else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rec.email))e=['f-email','Please enter a valid email address.'];
+ else if(!cat)e=['f-type','Please choose an event type.'];
+ else if(type==='pre'&&!DATE_RE.test(rec.date))e=['f-date','Pre-Booking needs a preferred date. Choose a date, or switch to Direct Enquiry.'];
+ else if(rec.date&&!DATE_RE.test(rec.date))e=['f-date','Please enter a valid date.'];
+ else if(rec.date&&rec.date<today())e=['f-date','That date has already passed. Please choose a future date.'];
+ else if(type==='pre'&&S.blocked[rec.date])e=['f-date','This date is already confirmed for another event. Please choose another date.'];
+ else if(!rec.location)e=['f-loc','Please enter the event location.'];
+ else if(rec.guests<1)e=['f-guests','Please enter the number of guests.'];
+ if(e){fail('form-err',e[1]);var el=f.querySelector('#'+e[0]);if(el)el.focus();return}
+ fail('form-err','');
+ rec.month=rec.date?rec.date.slice(0,7):(f.querySelector('#f-year').value+'-'+pad(+f.querySelector('#f-month').value));
+ S.saving=true;var b=$('#f-submit');b.disabled=true;b.textContent='Sending…';
+ try{await withTimeout(sendRecord(rec),15000);S.done=rec}catch(x){S.fail=rec}
+ S.saving=false;S.dirty=false;render();window.scrollTo(0,0);
+}
+async function submitContact(){
+ if(S.saving)return;
+ var v=function(id){return $('#'+id).value.trim()};
+ var rec={type:'enquiry',name:v('c-name'),phone:v('c-phone'),email:v('c-email'),eventType:'General message',date:'',location:'',guests:0,services:[],notes:v('c-msg')};
+ if(rec.name.length<2)return fail('c-err','Please enter your name.');
+ if(digits(rec.phone).length<10)return fail('c-err','Please enter a valid phone number.');
+ if(rec.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rec.email))return fail('c-err','That email address does not look right.');
+ if(rec.notes.length<3)return fail('c-err','Please write a short message.');
+ fail('c-err','');rec.month=today().slice(0,7);
+ S.saving=true;var b=$('#c-submit');b.disabled=true;b.textContent='Sending…';
+ try{await withTimeout(sendRecord(rec),15000);S.cdone=true;S.dirty=false}catch(x){S.fail=rec;S.dirty=false;S.saving=false;location.hash='booking';return}
+ S.saving=false;render();
+}
+
+/* ---------- admin actions ---------- */
+async function patchBooking(b,patch){
+ var dref=S.db.doc('bookings/'+b.uid),snap=await dref.get();
+ var items=(snap.exists&&snap.data()&&snap.data().items)||[];
+ var i=items.findIndex(function(x){return x.ref===b.ref});if(i<0)throw new Error('missing');
+ items=items.slice();items[i]=Object.assign({},items[i],patch,{updatedAt:new Date().toISOString()});
+ await dref.update({items:items});
+}
+async function release(b){
+ if(!b.date)return;var r=S.db.doc('blocked/'+b.date),s=await r.get();
+ if(s.exists&&s.data().bookingId===b.id)await r.delete();
+}
+async function claim(b,date){
+ var r=S.db.doc('blocked/'+date),s=await r.get();
+ if(s.exists&&s.data().bookingId!==b.id)return false;
+ await r.set({bookingId:b.id,eventType:b.eventType});return true;
+}
+async function act(kind,id){
+ var b=S.bookings.find(function(x){return x.id===id});if(!b||!S.db)return;
+ try{
+  if(kind==='confirm'){
+   if(!b.date){toast('Set a date first, then confirm.','err');var i=$('#nd-'+id);if(i)i.focus();return}
+   if(b.date<today()){toast('That date has passed. Update the date first.','err');return}
+   if(!(await claim(b,b.date))){toast('That date is already confirmed for another event. Move this booking to a different date.','err');return}
+   await patchBooking(b,{status:'confirmed'});toast('Booking confirmed. The date is now blocked.');
+  }else if(kind==='reject'||kind==='cancel'||kind==='reopen'){
+   if(b.status==='confirmed'||b.status==='completed')await release(b);
+   var ns=kind==='reject'?'rejected':kind==='cancel'?'cancelled':'pending';
+   await patchBooking(b,{status:ns});toast('Booking marked '+STATUS[ns].toLowerCase()+'.');
+  }else if(kind==='complete'){await patchBooking(b,{status:'completed'});toast('Event marked completed.')}
+ }catch(e){toast('Could not update the booking. Please try again.','err')}
+}
+async function setDate(id){
+ var b=S.bookings.find(function(x){return x.id===id});if(!b||!S.db)return;
+ var inp=$('#nd-'+id),nd=inp?inp.value:'';
+ if(!DATE_RE.test(nd)){toast('Choose a date first.','err');return}
+ if(nd<today()){toast('Choose a date that is not in the past.','err');return}
+ try{
+  if(b.status==='confirmed'){
+   if(nd!==b.date&&!(await claim(b,nd))){toast('That date is already confirmed for another event.','err');return}
+   var old=b.date;await patchBooking(b,{date:nd,month:nd.slice(0,7)});
+   if(old&&old!==nd)await release({id:b.id,date:old});
+  }else await patchBooking(b,{date:nd,month:nd.slice(0,7)});
+  toast('Date updated to '+fmtDate(nd)+'.');
+ }catch(e){toast('Could not update the date. Please try again.','err')}
+}
+async function saveCats(list,msg){
+ if(!S.db){toast('The store is not available.','err');return}
+ try{await S.db.doc('config/categories').set({list:list});S.cats=list;S.rm='';toast(msg);render()}catch(e){toast('Could not save. Please try again.','err')}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+ var t=e.target.closest('[data-act]');if(!t)return;var a=t.getAttribute('data-act'),id=t.getAttribute('data-id');
+ if(a==='menu'){var h=$('#head'),o=h.classList.toggle('open');t.setAttribute('aria-expanded',String(o));return}
+ if(a==='book'){S.prefill={cat:t.getAttribute('data-cat')};S.dirty=false;if(location.hash==='#booking')render();else location.hash='booking';return}
+ if(a==='pickdate'){S.prefill={date:t.getAttribute('data-date')};S.dirty=false;location.hash='booking';return}
+ if(a==='calprev'||a==='calnext'||a==='caltoday'){
+  var c=t.getAttribute('data-scope')==='adm'?S.acal:S.cal,n=new Date();
+  if(a==='caltoday'){c.y=n.getFullYear();c.m=n.getMonth()}else{c.m+=a==='calnext'?1:-1;if(c.m<0){c.m=11;c.y--}if(c.m>11){c.m=0;c.y++}}
+  render();return}
+ if(a==='seld'){S.selDay=t.getAttribute('data-date');render();return}
+ if(a==='tab'){S.tab=t.getAttribute('data-tab');if(t.getAttribute('data-fs'))S.fs=t.getAttribute('data-fs');S.rm='';render();return}
+ if(a==='selall'){var bx=$$('input[name=svc]'),all=bx.every(function(i){return i.checked});bx.forEach(function(i){i.checked=!all});S.dirty=true;t.textContent=all?'Select all':'Clear all';return}
+ if(a==='again'){S.done=null;S.fail=null;S.dirty=false;render();return}
+ if(a==='cagain'){S.cdone=false;render();return}
+ if(a==='copy'){var ta=$('#failtext');var tx=ta.value;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){toast('Details copied')},function(){ta.focus();ta.select();toast('Select the text and copy it','err')});return}
+ if(a==='retry'){var r=S.fail;if(!r)return;t.disabled=true;t.textContent='Sending…';withTimeout(sendRecord(r),15000).then(function(){S.done=r;S.fail=null;render()},function(){t.disabled=false;t.textContent='Try again';toast('Still could not send. Please use the text below.','err')});return}
+ if(a==='confirm'||a==='reject'||a==='complete'||a==='cancel'||a==='reopen'){act(a,id);return}
+ if(a==='setdate'){setDate(id);return}
+ if(a==='rmcat'){S.rm=id;render();return}
+ if(a==='rmno'){S.rm='';render();return}
+ if(a==='rmyes'){if(S.cats.length<2){toast('Keep at least one category.','err');S.rm='';render();return}saveCats(S.cats.filter(function(c){return c.id!==id}),'Category removed.')}
+});
+document.addEventListener('input',function(e){
+ var t=e.target;
+ if(t.closest&&t.closest('#bookform,#contactform'))S.dirty=true;
+ if(t.id==='q'){S.q=t.value;var l=$('#blist');if(l)l.innerHTML=listHtml()}
+});
+document.addEventListener('change',function(e){
+ var t=e.target;
+ if(t.name==='btype')syncType();
+ else if(t.id==='f-type')fillServices();
+ else if(t.id==='f-date')onDate();
+ else if(t.id==='fs'||t.id==='ft'){if(t.id==='fs')S.fs=t.value;else S.ft=t.value;var l=$('#blist');if(l)l.innerHTML=listHtml()}
+ else if(t.id==='ry'){S.rY=+t.value;render()}
+});
+document.addEventListener('submit',function(e){
+ var f=e.target;e.preventDefault();
+ if(f.id==='bookform'){submitBooking();return}
+ if(f.id==='contactform'){submitContact();return}
+ var kind=f.getAttribute('data-form');if(!kind)return;
+ var fd=new FormData(f),g=function(k){return String(fd.get(k)||'').trim()};
+ if(kind==='contact'){
+  if(!S.db){toast('The store is not available.','err');return}
+  var c={phone:g('phone'),whatsapp:digits(g('whatsapp')),email:g('email'),address:g('address'),hours:g('hours')};
+  S.db.doc('config/contact').set(c).then(function(){S.contact=c;toast('Contact details saved.')},function(){toast('Could not save. Please try again.','err')});return}
+ if(kind==='cat'){
+  var name=g('name');if(!name){toast('Give the category a name.','err');return}
+  var req=g('req').split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  var id=f.getAttribute('data-id'),list=S.cats.slice();
+  if(id==='new'){
+   var base=slug(name),nid=base,n=2;while(list.some(function(c){return c.id===nid}))nid=base+'-'+(n++);
+   list.push({id:nid,name:name,ta:g('ta'),desc:g('desc'),req:req});saveCats(list,'Category added.');
+  }else{
+   list=list.map(function(c){return c.id===id?{id:c.id,name:name,ta:g('ta'),desc:g('desc'),req:req}:c});saveCats(list,'Category saved.');
+  }
+ }
+});
+window.addEventListener('hashchange',route);
+
+/* ---------- data ---------- */
+async function initData(){
+ if(!(window.claude&&window.claude.use)){S.checked=true;if(S.route==='admin')render();return}
+ var db=null,user=null;
+ try{db=await window.claude.use('db')}catch(e){}
+ try{user=await window.claude.use('user')}catch(e){}
+ S.db=db;
+ try{S.isAdmin=user?!!(await user.canEdit()):false}catch(e){}
+ try{S.uid=user?(await user.id()):null}catch(e){}
+ S.checked=true;
+ if(db){
+  db.doc('config/categories').onSnapshot(function(s){var d=s.exists&&s.data();S.cats=(d&&Array.isArray(d.list)&&d.list.length)?d.list:DEF.slice();refresh()},function(){});
+  db.doc('config/contact').onSnapshot(function(s){S.contact=(s.exists&&s.data())||{};refresh()},function(){});
+  db.collection('blocked').onSnapshot(function(q){var m={};q.docs.forEach(function(d){m[d.id]=d.data()});S.blocked=m;refresh()},function(){});
+  if(S.isAdmin){
+   var timer=setTimeout(function(){if(!S.loaded){S.loadErr=true;if(S.route==='admin')render()}},10000);
+   db.collection('bookings').onSnapshot(function(q){
+    var all=[];q.docs.forEach(function(d){var it=(d.data()||{}).items;if(Array.isArray(it))it.forEach(function(b){all.push(Object.assign({},b,{uid:d.id,id:b.ref}))})});
+    S.bookings=all;S.loaded=true;S.loadErr=false;clearTimeout(timer);refresh();
+   },function(){S.loadErr=true;if(S.route==='admin')render()});
+  }
+ }
+ if(S.route==='admin')render();else if(S.route==='booking'||S.route==='calendar')refresh();
+}
+
+$('#foot-year').textContent='© '+new Date().getFullYear()+' Iyer Event Management';
+route();
+initData();
+})();
+</script>
+
+</body></html>
